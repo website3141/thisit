@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cookie Empire — Idle Bakery Clicker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wood-dark: #1a120b;
+      --wood-mid: #2c1e12;
+      --wood-light: #3e2a1a;
+      --gold-accent: #fbbf24;
+      --cream-bg: #fef3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #140e09;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .font-serif-news {
+      font-family: 'Merriweather', serif;
+    }
+
+    /* Sunbeam rotation behind main cookie */
+    @keyframes spinSlow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverseSlow {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .sunbeams-cw {
+      animation: spinSlow 36s linear infinite;
+    }
+
+    .sunbeams-ccw {
+      animation: spinReverseSlow 52s linear infinite;
+    }
+
+    /* Big Cookie Hover & Click Physics */
+    #big-cookie-btn {
+      transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #big-cookie-btn:hover {
+      transform: scale(1.045);
+      filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.45));
+    }
+
+    #big-cookie-btn:active,
+    #big-cookie-btn.cookie-clicked {
+      transform: scale(0.93) !important;
+    }
+
+    /* Floating +X text on click */
+    @keyframes floatUpFade {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -20%) scale(0.85);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -55%) scale(1.1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.95);
+      }
+    }
+
+    .floating-number {
+      position: fixed;
+      pointer-events: none;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 12px rgba(251, 191, 36, 0.7);
+      z-index: 9999;
+      animation: floatUpFade 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Falling background cookie */
+    @keyframes fallDown {
+      0% {
+        transform: translateY(-40px) rotate(0deg);
+        opacity: 0.32;
+      }
+      85% {
+        opacity: 0.28;
+      }
+      100% {
+        transform: translateY(105vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .falling-cookie {
+      position: absolute;
+      top: -35px;
+      pointer-events: none;
+      animation: fallDown linear forwards;
+    }
+
+    /* Golden Cookie shimmer and pulse */
+    @keyframes goldenPulse {
+      0%, 100% {
+        transform: scale(1) rotate(-6deg);
+        filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.85));
+      }
+      50% {
+        transform: scale(1.12) rotate(6deg);
+        filter: drop-shadow(0 0 28px rgba(253, 224, 71, 1));
+      }
+    }
+
+    .golden-cookie {
+      animation: goldenPulse 1.8s ease-in-out infinite;
+      cursor: pointer;
+      z-index: 9990;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Building Row Sprite Animations */
+    @keyframes bobGentle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    .sprite-bob {
+      animation: bobGentle 2.2s ease-in-out infinite;
+    }
+
+    .sprite-sway {
+      animation: swayGentle 2.6s ease-in-out infinite;
+    }
+
+    /* Wood Panel Divider Styling */
+    .wood-border-r {
+      border-right: 4px solid #452c18;
+      box-shadow: inset -2px 0 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .wood-border-b {
+      border-bottom: 3px solid #452c18;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a120b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #5c3c22;
+      border-radius: 9999px;
+      border: 2px solid #1a120b;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7c5230;
+    }
+
+    /* Milk Wave at bottom of Left Panel */
+    @keyframes waveShift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .milk-wave-track {
+      animation: waveShift 9s linear infinite;
+    }
+
+    /* Toast Slide In */
+    @keyframes toastIn {
+      0% { transform: translateY(25px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .toast-enter {
+      animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- Top Utility & Buff Header Bar -->
+  <header class="bg-[#1e140c] wood-border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-lg shadow-inner">
+        🍪
+      </div>
+      <div>
+        <h1 class="font-display text-base sm:text-lg font-bold tracking-wide text-amber-300 leading-none">
+          COOKIE EMPIRE
+        </h1>
+        <p class="text-[11px] text-amber-200/60 leading-tight mt-0.5">v1.04 • Artisan Idle Bakery</p>
+      </div>
+    </div>
+
+    <!-- Active Buffs Container -->
+    <div id="active-buffs-bar" class="flex flex-wrap items-center gap-2"></div>
+
+    <!-- Right Header Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <span id="autosave-indicator" class="hidden sm:inline-block text-xs text-emerald-400/80 font-medium px-2">
+        Ready
+      </span>
+      <button id="btn-mute" onclick="toggleMute()" class="px-2.5 py-1.5 rounded-lg bg-[#2f2014] hover:bg-[#3f2c1c] border border-amber-700/40 text-amber-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Toggle Sound Effects">
+        <span id="mute-icon">🔊</span>
+        <span class="hidden md:inline" id="mute-label">Sound On</span>
+      </button>
+      <button onclick="saveGame(true)" class="px-2.5 py-1.5 rounded-lg bg-[#2f2014] hover:bg-[#3f2c1c] border border-amber-700/40 text-amber-200 text-xs font-semibold transition cursor-pointer">
+        💾 Save
+      </button>
+      <button onclick="openOptionsModal()" class="px-2.5 py-1.5 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 text-amber-200 text-xs font-semibold transition cursor-pointer">
+        ⚙️ Options
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Game Layout -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden">
+
+    <!-- ==================== LEFT PANEL: BIG COOKIE & BANK ==================== -->
+    <section id="left-panel" class="lg:col-span-4 xl:col-span-3 relative bg-gradient-to-b from-[#1b2838] via-[#182230] to-[#111822] wood-border-r flex flex-col items-center justify-between p-4 min-h-[450px] lg:h-full overflow-hidden">
+      
+      <!-- Falling Cookies Layer -->
+      <div id="falling-cookies-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+      <!-- Bakery Name Banner -->
+      <div class="relative z-10 w-full max-w-xs mt-1">
+        <button onclick="promptBakeryName()" class="w-full py-1.5 px-4 rounded-full bg-black/45 hover:bg-black/65 border border-amber-400/30 backdrop-blur-sm transition text-center group cursor-pointer" title="Click to rename your bakery">
+          <span id="bakery-name-display" class="font-display font-semibold text-sm sm:text-base text-amber-100 group-hover:text-amber-300 transition">
+            Grandma's Secret Bakery
+          </span>
+          <span class="text-[10px] text-amber-300/60 ml-1">✎</span>
+        </button>
+      </div>
+
+      <!-- Cookie Counter & CpS Display -->
+      <div class="relative z-10 w-full text-center bg-black/45 backdrop-blur-sm border-y border-white/10 py-3 px-2 my-2 rounded-xl shadow-lg">
+        <div id="cookie-count-display" class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight drop-shadow">
+          0 cookies
+        </div>
+        <div id="cps-display" class="text-xs sm:text-sm font-semibold text-amber-300/90 mt-1">
+          per second: 0.0
+        </div>
+      </div>
+
+      <!-- Interactive Cookie Stage -->
+      <div class="relative z-10 flex-1 flex items-center justify-center w-full my-2">
+        <!-- Rotating Sunbeams SVG -->
+        <div class="absolute w-72 h-72 sm:w-80 sm:h-80 pointer-events-none opacity-35 flex items-center justify-center">
+          <svg viewBox="0 0 200 200" class="w-full h-full sunbeams-cw">
+            <defs>
+              <radialGradient id="beamGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.95"/>
+                <stop offset="70%" stop-color="#f59e0b" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g fill="url(#beamGrad)">
+              <polygon points="100,100 90,0 110,0"/>
+              <polygon points="100,100 163,23 177,37"/>
+              <polygon points="100,100 200,90 200,110"/>
+              <polygon points="100,100 177,163 163,177"/>
+              <polygon points="100,100 110,200 90,200"/>
+              <polygon points="100,100 37,177 23,163"/>
+              <polygon points="100,100 0,110 0,90"/>
+              <polygon points="100,100 23,37 37,23"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Orbiting Cursors Container -->
+        <div id="orbiting-cursors-ring" class="absolute w-64 h-64 sm:w-72 sm:h-72 pointer-events-none sunbeams-ccw"></div>
+
+        <!-- Big Clickable SVG Cookie -->
+        <button id="big-cookie-btn" aria-label="Bake a cookie" class="relative w-48 h-48 sm:w-56 sm:h-56 rounded-full focus:outline-none">
+          <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)]">
+            <defs>
+              <radialGradient id="cookieBase" cx="38%" cy="32%" r="65%">
+                <stop offset="0%" stop-color="#eab676"/>
+                <stop offset="55%" stop-color="#c68642"/>
+                <stop offset="88%" stop-color="#9c5d27"/>
+                <stop offset="100%" stop-color="#784216"/>
+              </radialGradient>
+              <radialGradient id="chipGrad" cx="35%" cy="30%" r="65%">
+                <stop offset="0%" stop-color="#5c3317"/>
+                <stop offset="60%" stop-color="#3b1e0d"/>
+                <stop offset="100%" stop-color="#241005"/>
+              </radialGradient>
+              <filter id="cookieTexture" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000000" flood-opacity="0.45"/>
+              </filter>
+            </defs>
+
+            <!-- Organic Slightly Wavy Cookie Silhouette -->
+            <path d="M110,12 C132,11 151,19 168,31 C186,44 201,64 206,87 C211,111 206,136 194,157 C181,179 161,196 136,204 C112,211 85,209 63,197 C41,185 23,165 16,140 C9,115 12,87 25,64 C38,41 60,24 85,16 C93,13 101,12 110,12 Z"
+                  fill="url(#cookieBase)" stroke="#6e3b12" stroke-width="3"/>
+
+            <!-- Baked Crumb Highlights & Cracks -->
+            <path d="M55,62 Q78,72 95,55" fill="none" stroke="#8c501d" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+            <path d="M135,148 Q152,135 170,145" fill="none" stroke="#8c501d" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+            <path d="M72,155 Q88,168 108,158" fill="none" stroke="#f3c892" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+            <circle cx="65" cy="112" r="3" fill="#a86832" opacity="0.5"/>
+            <circle cx="152" cy="84" r="3.5" fill="#a86832" opacity="0.5"/>
+            <circle cx="115" cy="122" r="2.5" fill="#f7d3a1" opacity="0.45"/>
+
+            <!-- Delicious Chocolate Chips -->
+            <g filter="url(#cookieTexture)">
+              <path d="M68,48 C76,43 87,47 89,56 C91,64 83,71 74,70 C65,69 61,54 68,48 Z" fill="url(#chipGrad)"/>
+              <path d="M126,38 C135,35 145,42 144,51 C143,60 132,64 124,59 C117,54 118,41 126,38 Z" fill="url(#chipGrad)"/>
+              <path d="M44,94 C53,89 64,95 64,105 C64,114 54,120 45,116 C37,112 36,99 44,94 Z" fill="url(#chipGrad)"/>
+              <path d="M102,84 C113,79 125,86 125,97 C125,108 113,114 103,109 C93,104 92,89 102,84 Z" fill="url(#chipGrad)"/>
+              <path d="M158,96 C168,93 177,101 175,111 C173,120 162,124 154,118 C147,112 149,99 158,96 Z" fill="url(#chipGrad)"/>
+              <path d="M68,134 C78,130 88,138 86,148 C84,157 73,161 65,155 C58,149 60,138 68,134 Z" fill="url(#chipGrad)"/>
+              <path d="M122,134 C132,129 144,136 143,147 C142,157 130,163 121,157 C112,151 113,139 122,134 Z" fill="url(#chipGrad)"/>
+              <path d="M96,170 C105,167 114,173 112,182 C110,190 100,193 93,188 C86,183 88,173 96,170 Z" fill="url(#chipGrad)"/>
+              <path d="M155,154 C162,151 170,157 168,165 C166,172 157,175 151,170 C145,165 148,157 155,154 Z" fill="url(#chipGrad)"/>
+            </g>
+
+            <!-- Specular Gloss Highlights on Chips -->
+            <ellipse cx="74" cy="52" rx="3.5" ry="1.8" transform="rotate(-25 74 52)" fill="#8c583a" opacity="0.75"/>
+            <ellipse cx="108" cy="90" rx="4.5" ry="2" transform="rotate(-20 108 90)" fill="#8c583a" opacity="0.75"/>
+            <ellipse cx="131" cy="43" rx="3.5" ry="1.6" transform="rotate(-20 131 43)" fill="#8c583a" opacity="0.75"/>
+            <ellipse cx="128" cy="140" rx="4" ry="1.8" transform="rotate(-25 128 140)" fill="#8c583a" opacity="0.75"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Milk & Achievement Level Footer in Left Panel -->
+      <div class="relative z-10 w-full pt-4">
+        <div class="flex items-center justify-between text-xs text-amber-200/80 px-2 mb-1">
+          <span id="milk-tier-label" class="font-semibold">🥛 Plain Milk (0% achievements)</span>
+          <span id="cpc-label" class="text-amber-300 font-medium">+1 / click</span>
+        </div>
+        <!-- Animated Milk Wave -->
+        <div class="relative w-full h-9 rounded-b-xl overflow-hidden bg-black/30 border border-white/10">
+          <div id="milk-fill-bar" class="absolute bottom-0 left-0 right-0 transition-all duration-700" style="height: 38%; background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);">
+            <svg viewBox="0 0 400 20" preserveAspectRatio="none" class="w-[200%] h-3 -mt-2.5 milk-wave-track">
+              <path d="M0,10 Q25,0 50,10 T100,10 T150,10 T200,10 T250,10 T300,10 T350,10 T400,10 L400,20 L0,20 Z" fill="#ffffff"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CENTER PANEL: NEWS, VISUAL BAKERY, STATS, ACHIEVEMENTS ==================== -->
+    <section class="lg:col-span-4 xl:col-span-5 bg-[#1a130d] wood-border-r flex flex-col min-h-[460px] lg:h-full overflow-hidden">
+      
+      <!-- News Ticker Banner -->
+      <div class="bg-[#120c07] border-b-2 border-[#452c18] px-4 py-2.5 flex items-center gap-3 shrink-0">
+        <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider shrink-0">
+          News
+        </span>
+        <p id="news-ticker-text" class="font-serif-news italic text-xs sm:text-sm text-amber-100/90 truncate transition-opacity duration-300">
+          "You feel like making cookies. But nobody wants to eat your cookies."
+        </p>
+      </div>
+
+      <!-- Center Navigation Tabs -->
+      <div class="bg-[#241910] border-b border-[#452c18] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button onclick="setCenterTab('bakery')" id="tab-btn-bakery" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-amber-500 text-stone-950 shadow">
+            🏠 Bakery
+          </button>
+          <button onclick="setCenterTab('stats')" id="tab-btn-stats" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-[#332316] text-amber-200 hover:bg-[#432f1e]">
+            📊 Stats
+          </button>
+          <button onclick="setCenterTab('achievements')" id="tab-btn-achievements" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-[#332316] text-amber-200 hover:bg-[#432f1e] flex items-center gap-1.5">
+            <span>🏆 Achievements</span>
+            <span id="ach-badge-count" class="px-1.5 py-0.2 rounded-full bg-black/40 text-[11px] text-amber-300">0/0</span>
+          </button>
+        </div>
+
+        <button onclick="spawnGoldenCookie()" id="debug-golden-hint" class="hidden text-[11px] text-amber-400/70 hover:text-amber-300 underline cursor-pointer">
+          ✨ Summon Golden
+        </button>
+      </div>
+
+      <!-- Tab Content Scroll Container -->
+      <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+
+        <!-- TAB 1: VISUAL BAKERY SHOWCASE -->
+        <div id="center-view-bakery" class="space-y-3">
+          <div id="empty-bakery-banner" class="rounded-xl bg-[#251a11] border border-amber-800/30 p-6 text-center">
+            <div class="text-4xl mb-2">🧑‍🍳</div>
+            <h3 class="font-display text-lg text-amber-200">Your Bakery Floor is Empty</h3>
+            <p class="text-xs sm:text-sm text-amber-100/65 mt-1 max-w-md mx-auto">
+              Click the giant cookie on the left to bake your first batch, then hire <strong>Grandmas</strong> and build <strong>Farms</strong> from the Store to see your empire come alive here!
+            </p>
+          </div>
+          <div id="visual-buildings-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 2: STATISTICS -->
+        <div id="center-view-stats" class="hidden space-y-4">
+          <div class="rounded-xl bg-[#241910] border border-amber-700/30 p-4">
+            <h2 class="font-display text-lg text-amber-300 border-b border-amber-800/40 pb-2 mb-3">
+              General Bakery Statistics
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Cookies in Bank</div>
+                <div id="stat-bank" class="font-display text-lg text-white font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Cookies Baked (All Time)</div>
+                <div id="stat-total-baked" class="font-display text-lg text-amber-300 font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Cookies Per Second (CpS)</div>
+                <div id="stat-cps" class="font-display text-lg text-emerald-400 font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Cookies Per Click</div>
+                <div id="stat-cpc" class="font-display text-lg text-sky-300 font-semibold mt-0.5">1</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Hand-Made Cookies</div>
+                <div id="stat-handmade" class="font-display text-lg text-white font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Total Cookie Clicks</div>
+                <div id="stat-clicks" class="font-display text-lg text-white font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Buildings Owned</div>
+                <div id="stat-buildings" class="font-display text-lg text-white font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Upgrades Purchased</div>
+                <div id="stat-upgrades" class="font-display text-lg text-white font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Golden Cookies Clicked</div>
+                <div id="stat-golden" class="font-display text-lg text-yellow-300 font-semibold mt-0.5">0</div>
+              </div>
+              <div class="bg-black/30 rounded-lg p-3 border border-white/5">
+                <div class="text-xs text-amber-200/60">Bakery Run Time</div>
+                <div id="stat-time" class="font-display text-lg text-white font-semibold mt-0.5">00:00:00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: ACHIEVEMENTS -->
+        <div id="center-view-achievements" class="hidden space-y-3">
+          <div class="rounded-xl bg-[#241910] border border-amber-700/30 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base text-amber-300">Bakery Trophy Case</h2>
+              <p class="text-xs text-amber-100/70">Each achievement boosts your Milk power for Kitten upgrades!</p>
+            </div>
+            <div id="ach-progress-pill" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-xs font-bold text-amber-200">
+              0 / 0 Unlocked (0%)
+            </div>
+          </div>
+          <div id="achievements-grid" class="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-8 gap-2"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT PANEL: STORE (UPGRADES & BUILDINGS) ==================== -->
+    <section class="lg:col-span-4 xl:col-span-4 bg-[#1f150d] flex flex-col min-h-[520px] lg:h-full overflow-hidden">
+      
+      <!-- Store Header -->
+      <div class="bg-[#2a1c11] border-b border-[#452c18] px-4 py-2.5 flex items-center justify-between shrink-0">
+        <h2 class="font-display text-lg font-bold tracking-wide text-amber-300">STORE</h2>
+        <span id="store-available-upgrades-badge" class="text-xs text-amber-200/75">Upgrades: 0</span>
+      </div>
+
+      <!-- Upgrades Shelf -->
+      <div class="bg-[#181009] border-b-2 border-[#452c18] p-2.5 shrink-0">
+        <div class="flex items-center justify-between mb-1.5 px-0.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400/80">Upgrades</span>
+          <span class="text-[11px] text-amber-200/50">Hover or tap for details</span>
+        </div>
+        <div id="upgrades-shelf" class="flex flex-wrap gap-1.5 min-h-[52px] max-h-[114px] overflow-y-auto p-1 rounded-lg bg-black/35 border border-white/5">
+          <!-- Upgrade tiles injected here -->
+        </div>
+      </div>
+
+      <!-- Buy / Sell & Bulk Amount Controls -->
+      <div class="bg-[#26190f] border-b border-[#452c18] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center rounded-lg bg-black/40 p-0.5 border border-amber-800/40">
+          <button onclick="setTradeMode('buy')" id="mode-buy-btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-emerald-600 text-white">
+            Buy
+          </button>
+          <button onclick="setTradeMode('sell')" id="mode-sell-btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-amber-200/70 hover:text-white">
+            Sell
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button onclick="setBulkAmount(1)" id="bulk-1-btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-amber-500 text-stone-950">
+            1
+          </button>
+          <button onclick="setBulkAmount(10)" id="bulk-10-btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-black/40 text-amber-200 hover:bg-black/60">
+            10
+          </button>
+          <button onclick="setBulkAmount(100)" id="bulk-100-btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-black/40 text-amber-200 hover:bg-black/60">
+            100
+          </button>
+        </div>
+      </div>
+
+      <!-- Buildings List -->
+      <div id="buildings-list" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- Building rows injected here -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Tooltip for Upgrades, Buildings & Achievements -->
+  <div id="game-tooltip" class="fixed pointer-events-none z-[10000] hidden max-w-xs w-72 rounded-xl bg-[#160f09]/95 border-2 border-amber-500/70 shadow-2xl p-3 backdrop-blur-md text-left">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="tt-icon" class="text-2xl">🍪</span>
+        <div>
+          <div id="tt-title" class="font-display font-bold text-sm text-amber-200 leading-tight">Upgrade Name</div>
+          <div id="tt-tag" class="text-[10px] font-semibold uppercase tracking-wider text-amber-400/80 mt-0.5">Upgrade</div>
+        </div>
+      </div>
+      <div id="tt-cost" class="font-display font-bold text-xs text-emerald-400 shrink-0">100</div>
+    </div>
+    <p id="tt-desc" class="text-xs text-stone-200 mt-2 leading-relaxed">Effect description goes here.</p>
+    <p id="tt-quote" class="font-serif-news italic text-[11px] text-amber-200/60 mt-2 pt-1.5 border-t border-white/10">"Flavor quote"</p>
+  </div>
+
+  <!-- Toast Notifications Container (Bottom Center) -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9995] flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-3"></div>
+
+  <!-- Options / Save / Import / Export Modal -->
+  <div id="options-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[10005] hidden items-center justify-center p-4">
+    <div class="bg-[#23170e] border-2 border-amber-500/60 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-amber-800/50 pb-3">
+        <h3 class="font-display text-xl text-amber-300">⚙️ Bakery Options & Save Data</h3>
+        <button onclick="closeOptionsModal()" class="w-8 h-8 rounded-lg bg-black/40 hover:bg-black/70 text-amber-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button onclick="saveGame(true)" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
+          💾 Save Progress Now
+        </button>
+        <button onclick="exportSaveCode()" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm transition cursor-pointer">
+          📤 Export Save Code
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs font-semibold text-amber-200/80 block">Save Code (Copy to backup or paste to import):</label>
+        <textarea id="save-code-textarea" rows="3" placeholder="Click 'Export Save Code' to generate your backup string, or paste an existing code here..." class="w-full rounded-xl bg-black/50 border border-amber-700/50 p-2.5 text-xs font-mono text-amber-100 focus:outline-none focus:border-amber-400"></textarea>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="copySaveCode()" class="px-3 py-1.5 rounded-lg bg-[#382517] hover:bg-[#4a3220] text-amber-200 text-xs font-semibold cursor-pointer">
+            📋 Copy Text
+          </button>
+          <button onclick="importSaveCode()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+            📥 Import Save
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-amber-800/50 pt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-amber-200/60">Auto-saves every 15 seconds to browser storage.</div>
+        <div id="wipe-confirm-group">
+          <button onclick="requestWipeConfirm()" class="px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-700 border border-red-500/40 text-red-200 text-xs font-semibold transition cursor-pointer">
+            🗑️ Wipe Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Bakery Modal -->
+  <div id="rename-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[10005] hidden items-center justify-center p-4">
+    <div class="bg-[#23170e] border-2 border-amber-500/60 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 class="font-display text-lg text-amber-300">🏷️ Name Your Bakery</h3>
+      <input id="bakery-name-input" type="text" maxlength="32" class="w-full rounded-xl bg-black/50 border border-amber-600/50 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Enter bakery name..." />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeRenameModal()" class="px-3.5 py-1.5 rounded-lg bg-black/40 text-amber-200 text-xs font-semibold cursor-pointer">Cancel</button>
+        <button onclick="confirmBakeryName()" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold cursor-pointer">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. NUMBER FORMATTING & UTILITY HELPERS
+       ========================================================================== */
+    const NUMBER_SUFFIXES = [
+      '', '', 'Million', 'Billion', 'Trillion', 'Quadrillion',
+      'Quintillion', 'Sextillion', 'Septillion', 'Octillion',
+      'Nonillion', 'Decillion', 'Undecillion', 'Duodecillion'
+    ];
+
+    function formatNumber(num, decimals = 1) {
+      if (!isFinite(num)) return 'Infinity';
+      if (num < 0) return '-' + formatNumber(-num, decimals);
+      if (num < 1000) {
+        return decimals === 0 ? Math.floor(num).toString() : num.toFixed(num % 1 === 0 ? 0 : decimals);
+      }
+      if (num < 1_000_000) {
+        return Math.floor(num).toLocaleString('en-US');
+      }
+      const tier = Math.floor(Math.log10(num) / 3);
+      if (tier < NUMBER_SUFFIXES.length) {
+        const scale = Math.pow(10, tier * 3);
+        const scaled = num / scale;
+        return scaled.toFixed(3) + ' ' + NUMBER_SUFFIXES[tier];
+      }
+      return num.toExponential(2);
+    }
+
+    function formatTime(totalSeconds) {
+      const hrs = Math.floor(totalSeconds / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = Math.floor(totalSeconds % 60);
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    /* ==========================================================================
+       2. WEB AUDIO SYNTHESIZER (ZERO EXTERNAL ASSETS)
+       ========================================================================== */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (isMuted) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          // Crisp, warm cookie pop
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          const pitchJitter = 0.94 + Math.random() * 0.14;
+          osc.frequency.setValueAtTime(340 * pitchJitter, now);
+          osc.frequency.exponentialRampToValueAtTime(140 * pitchJitter, now + 0.065);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'buy') {
+          // Cash register / wooden clack
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(680, now + 0.045);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'upgrade') {
+          // Sparkling arpeggio
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.13, now + idx * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.19);
+          });
+        } else if (type === 'golden') {
+          // Magical golden chime
+          [880, 1108.73, 1318.51, 1760].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.46);
+          });
+        } else if (type === 'achievement') {
+          // Warm brassy fanfare chord
+          [440, 554.37, 659.25].forEach((freq) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.43);
+          });
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser policy
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('mute-icon').textContent = isMuted ? '🔇' : '🔊';
+      document.getElementById('mute-label').textContent = isMuted ? 'Muted' : 'Sound On';
+      if (!isMuted) playSound('click');
+    }
+
+    /* ==========================================================================
+       3. GAME DEFINITIONS: BUILDINGS, UPGRADES, ACHIEVEMENTS, NEWS
+       ========================================================================== */
+    const BUILDINGS_DATA = [
+      {
+        id: 'cursor',
+        name: 'Cursor',
+        icon: '👆',
+        baseCost: 15,
+        baseCps: 0.1,
+        desc: 'Autoclicks the giant cookie once every 10 seconds.',
+        quote: 'A humble pointing finger dedicated to relentless tapping.',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'grandma',
+        name: 'Grandma',
+        icon: '👵',
+        baseCost: 100,
+        baseCps: 1,
+        desc: 'A nice grandma to bake more delicious cookies.',
+        quote: '"Have another cookie, dearie. You look positively famished!"',
+        animClass: 'sprite-sway'
+      },
+      {
+        id: 'farm',
+        name: 'Farm',
+        icon: '🌾',
+        baseCost: 1100,
+        baseCps: 8,
+        desc: 'Grows organic cookie plants from heirloom cookie seeds.',
+        quote: 'Rows of golden chocolate-chip stalks swaying in the warm breeze.',
+        animClass: 'sprite-sway'
+      },
+      {
+        id: 'mine',
+        name: 'Mine',
+        icon: '⛏️',
+        baseCost: 12000,
+        baseCps: 47,
+        desc: 'Mines out rich cookie dough and pure chocolate chip seams.',
+        quote: 'Deep beneath the crust lie untapped veins of fudge.',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'factory',
+        name: 'Factory',
+        icon: '🏭',
+        baseCost: 130000,
+        baseCps: 260,
+        desc: 'Produces industrial quantities of standardized cookies.',
+        quote: 'Assembly lines humming with automated frosting nozzles.',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'bank',
+        name: 'Bank',
+        icon: '🏦',
+        baseCost: 1400000,
+        baseCps: 1400,
+        desc: 'Generates cookies from compound dough interest.',
+        quote: 'Backed by the Cookie Standard—far more stable than gold.',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'temple',
+        name: 'Temple',
+        icon: '🏛️',
+        baseCost: 20000000,
+        baseCps: 7800,
+        desc: 'Full of precious, ancient chocolate relics.',
+        quote: 'Monks chant sacred recipes passed down for millennia.',
+        animClass: 'sprite-sway'
+      },
+      {
+        id: 'wizard',
+        name: 'Wizard Tower',
+        icon: '🧙‍♂️',
+        baseCost: 330000000,
+        baseCps: 44000,
+        desc: 'Summons fresh cookies directly from the arcane ether.',
+        quote: 'Abracadabra, snickerdoodle!',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'shipment',
+        name: 'Shipment',
+        icon: '🚀',
+        baseCost: 5100000000,
+        baseCps: 260000,
+        desc: 'Brings in fresh cookies from the distant Cookie Planet.',
+        quote: 'Orbiting freighters unloading tons of zero-gravity macaroons.',
+        animClass: 'sprite-sway'
+      },
+      {
+        id: 'alchemy',
+        name: 'Alchemy Lab',
+        icon: '⚗️',
+        baseCost: 75000000000,
+        baseCps: 1600000,
+        desc: 'Transmutes worthless gold bars into priceless cookies!',
+        quote: 'The true Philosopher’s Stone was made of brown sugar all along.',
+        animClass: 'sprite-bob'
+      },
+      {
+        id: 'portal',
+        name: 'Portal',
+        icon: '🌀',
+        baseCost: 1000000000000,
+        baseCps: 10000000,
+        desc: 'Opens a swirling doorway to the Cookiverse.',
+        quote: 'Slightly concerning dimensional rifts, zero calories lost.',
+        animClass: 'sprite-sway'
+      }
+    ];
+
+    const UPGRADES_DATA = [
+      // Cursor & Click Upgrades
+      {
+        id: 'u_cursor_1',
+        name: 'Reinforced Index Finger',
+        icon: '☝️',
+        cost: 100,
+        type: 'cursor_and_click',
+        mult: 2,
+        desc: 'The mouse and Cursors are twice as efficient.',
+        quote: 'Prod prod.',
+        req: (s) => s.buildings.cursor >= 1
+      },
+      {
+        id: 'u_cursor_2',
+        name: 'Carpal Tunnel Prevention Cream',
+        icon: '🧴',
+        cost: 500,
+        type: 'cursor_and_click',
+        mult: 2,
+        desc: 'The mouse and Cursors are twice as efficient.',
+        quote: 'It hurts to click, so soothe the wrist!',
+        req: (s) => s.buildings.cursor >= 1
+      },
+      {
+        id: 'u_cursor_3',
+        name: 'Ambidextrous',
+        icon: '🙌',
+        cost: 10000,
+        type: 'cursor_and_click',
+        mult: 2,
+        desc: 'The mouse and Cursors are twice as efficient.',
+        quote: 'Look ma, both hands!',
+        req: (s) => s.buildings.cursor >= 10
+      },
+      {
+        id: 'u_click_1',
+        name: 'Plastic Mouse',
+        icon: '🖱️',
+        cost: 50000,
+        type: 'click_cps_pct',
+        pct: 0.01,
+        desc: 'Clicking gains +1% of your CpS.',
+        quote: 'Slightly squeaky wheel, maximum throughput.',
+        req: (s) => s.handmadeCookies >= 1000
+      },
+      {
+        id: 'u_click_2',
+        name: 'Iron Mouse',
+        icon: '⚙️',
+        cost: 5000000,
+        type: 'click_cps_pct',
+        pct: 0.02,
+        desc: 'Clicking gains +2% of your CpS.',
+        quote: 'Heavy-duty clicking forged in hot ovens.',
+        req: (s) => s.handmadeCookies >= 100000
+      },
+
+      // Grandma Upgrades
+      {
+        id: 'u_grandma_1',
+        name: 'Forwards from Grandma',
+        icon: '👵',
+        cost: 1000,
+        type: 'building',
+        target: 'grandma',
+        mult: 2,
+        desc: 'Grandmas are twice as efficient.',
+        quote: 'RE: RE: FW: You won’t believe this cookie recipe!',
+        req: (s) => s.buildings.grandma >= 1
+      },
+      {
+        id: 'u_grandma_2',
+        name: 'Steel-plated Rolling Pins',
+        icon: '🥖',
+        cost: 5000,
+        type: 'building',
+        target: 'grandma',
+        mult: 2,
+        desc: 'Grandmas are twice as efficient.',
+        quote: 'Flattens dough with aerospace precision.',
+        req: (s) => s.buildings.grandma >= 5
+      },
+      {
+        id: 'u_grandma_3',
+        name: 'Lubricated Dentures',
+        icon: '😁',
+        cost: 50000,
+        type: 'building',
+        target: 'grandma',
+        mult: 2,
+        desc: 'Grandmas are twice as efficient.',
+        quote: 'Quality-control taste testing at record speeds.',
+        req: (s) => s.buildings.grandma >= 25
+      },
+
+      // Farm Upgrades
+      {
+        id: 'u_farm_1',
+        name: 'Cheap Hoes',
+        icon: '🌱',
+        cost: 11000,
+        type: 'building',
+        target: 'farm',
+        mult: 2,
+        desc: 'Farms are twice as efficient.',
+        quote: 'Simple tools for bountiful chocolate harvests.',
+        req: (s) => s.buildings.farm >= 1
+      },
+      {
+        id: 'u_farm_2',
+        name: 'Fertilizer',
+        icon: '🧪',
+        cost: 55000,
+        type: 'building',
+        target: 'farm',
+        mult: 2,
+        desc: 'Farms are twice as efficient.',
+        quote: 'Enriched with 100% organic cocoa compost.',
+        req: (s) => s.buildings.farm >= 5
+      },
+      {
+        id: 'u_farm_3',
+        name: 'Cookie Trees',
+        icon: '🌳',
+        cost: 550000,
+        type: 'building',
+        target: 'farm',
+        mult: 2,
+        desc: 'Farms are twice as efficient.',
+        quote: 'Money doesn’t grow on trees, but snickerdoodles do.',
+        req: (s) => s.buildings.farm >= 25
+      },
+
+      // Mine Upgrades
+      {
+        id: 'u_mine_1',
+        name: 'Sugar Gas',
+        icon: '⛽',
+        cost: 120000,
+        type: 'building',
+        target: 'mine',
+        mult: 2,
+        desc: 'Mines are twice as efficient.',
+        quote: 'Sweet-smelling lanterns illuminate the dough caverns.',
+        req: (s) => s.buildings.mine >= 1
+      },
+      {
+        id: 'u_mine_2',
+        name: 'Megadrill',
+        icon: '🔩',
+        cost: 600000,
+        type: 'building',
+        target: 'mine',
+        mult: 2,
+        desc: 'Mines are twice as efficient.',
+        quote: 'Bores straight into the molten caramel core.',
+        req: (s) => s.buildings.mine >= 5
+      },
+
+      // Factory Upgrades
+      {
+        id: 'u_factory_1',
+        name: 'Sturdier Conveyor Belts',
+        icon: '⛓️',
+        cost: 1300000,
+        type: 'building',
+        target: 'factory',
+        mult: 2,
+        desc: 'Factories are twice as efficient.',
+        quote: 'No more cookie pileups on Line 4.',
+        req: (s) => s.buildings.factory >= 1
+      },
+      {
+        id: 'u_factory_2',
+        name: 'Sweatshop-Free Robots',
+        icon: '🤖',
+        cost: 6500000,
+        type: 'building',
+        target: 'factory',
+        mult: 2,
+        desc: 'Factories are twice as efficient.',
+        quote: 'Polite robotic arms that gently place every chocolate chip.',
+        req: (s) => s.buildings.factory >= 5
+      },
+
+      // Bank Upgrades
+      {
+        id: 'u_bank_1',
+        name: 'Taller Tellers',
+        icon: '💵',
+        cost: 14000000,
+        type: 'building',
+        target: 'bank',
+        mult: 2,
+        desc: 'Banks are twice as efficient.',
+        quote: 'Better posture leads to higher cookie dividends.',
+        req: (s) => s.buildings.bank >= 1
+      },
+
+      // Temple Upgrades
+      {
+        id: 'u_temple_1',
+        name: 'Golden Idols',
+        icon: '🗿',
+        cost: 200000000,
+        type: 'building',
+        target: 'temple',
+        mult: 2,
+        desc: 'Temples are twice as efficient.',
+        quote: 'Carved in the likeness of the First Baker.',
+        req: (s) => s.buildings.temple >= 1
+      },
+
+      // Wizard Tower Upgrades
+      {
+        id: 'u_wizard_1',
+        name: 'Pointier Hats',
+        icon: '🎩',
+        cost: 3300000000,
+        type: 'building',
+        target: 'wizard',
+        mult: 2,
+        desc: 'Wizard Towers are twice as efficient.',
+        quote: 'Aerodynamic brim geometry channels more pastry mana.',
+        req: (s) => s.buildings.wizard >= 1
+      },
+
+      // Shipment Upgrades
+      {
+        id: 'u_shipment_1',
+        name: 'Vanilla Nebulae',
+        icon: '🌌',
+        cost: 51000000000,
+        type: 'building',
+        target: 'shipment',
+        mult: 2,
+        desc: 'Shipments are twice as efficient.',
+        quote: 'Charting hyperlanes through the Milky Way.',
+        req: (s) => s.buildings.shipment >= 1
+      },
+
+      // Alchemy Lab Upgrades
+      {
+        id: 'u_alchemy_1',
+        name: 'Antimony',
+        icon: '⚗️',
+        cost: 750000000000,
+        type: 'building',
+        target: 'alchemy',
+        mult: 2,
+        desc: 'Alchemy Labs are twice as efficient.',
+        quote: 'Turns basic elements into triple-fudge brownies.',
+        req: (s) => s.buildings.alchemy >= 1
+      },
+
+      // Portal Upgrades
+      {
+        id: 'u_portal_1',
+        name: 'Ancient Tablet',
+        icon: '📜',
+        cost: 10000000000000,
+        type: 'building',
+        target: 'portal',
+        mult: 2,
+        desc: 'Portals are twice as efficient.',
+        quote: 'Contains coordinates to the Realm of Infinite Batter.',
+        req: (s) => s.buildings.portal >= 1
+      },
+
+      // Kitten / Milk Multipliers (Scale with Achievements!)
+      {
+        id: 'u_kitten_1',
+        name: 'Kitten Helpers',
+        icon: '🐱',
+        cost: 9000,
+        type: 'kitten',
+        factor: 0.10,
+        desc: 'You gain more CpS the more milk you have (+10% per achievement tier).',
+        quote: 'Purr-fect little paws kneading dough all day.',
+        req: (s) => countUnlockedAchievements() >= 3
+      },
+      {
+        id: 'u_kitten_2',
+        name: 'Kitten Workers',
+        icon: '🐈',
+        cost: 9000000,
+        type: 'kitten',
+        factor: 0.15,
+        desc: 'You gain even more CpS the more milk you have (+15% per achievement tier).',
+        quote: 'Tiny hardhats and high-visibility vests included.',
+        req: (s) => countUnlockedAchievements() >= 8
+      },
+      {
+        id: 'u_kitten_3',
+        name: 'Kitten Engineers',
+        icon: '🦁',
+        cost: 90000000000,
+        type: 'kitten',
+        factor: 0.20,
+        desc: 'Massive CpS boost based on your milk percentage!',
+        quote: 'Designing purr-petual motion cookie ovens.',
+        req: (s) => countUnlockedAchievements() >= 14
+      }
+    ];
+
+    const ACHIEVEMENTS_DATA = [
+      { id: 'a_bake_1', name: 'Wake and Bake', icon: '🍪', desc: 'Bake 1 cookie in one ascension.', check: s => s.totalCookiesBaked >= 1 },
+      { id: 'a_bake_100', name: 'Making Some Dough', icon: '🥣', desc: 'Bake 100 cookies.', check: s => s.totalCookiesBaked >= 100 },
+      { id: 'a_bake_1k', name: 'So Baked Right Now', icon: '🔥', desc: 'Bake 1,000 cookies.', check: s => s.totalCookiesBaked >= 1000 },
+      { id: 'a_bake_100k', name: 'Fledgling Bakery', icon: '🏪', desc: 'Bake 100,000 cookies.', check: s => s.totalCookiesBaked >= 100000 },
+      { id: 'a_bake_1m', name: 'Affluent Bakery', icon: '💰', desc: 'Bake 1 Million cookies.', check: s => s.totalCookiesBaked >= 1000000 },
+      { id: 'a_bake_1b', name: 'World-Famous Bakery', icon: '🌍', desc: 'Bake 1 Billion cookies.', check: s => s.totalCookiesBaked >= 1000000000 },
+      { id: 'a_bake_1t', name: 'Cosmic Bakery', icon: '🪐', desc: 'Bake 1 Trillion cookies.', check: s => s.totalCookiesBaked >= 1000000000000 },
+      { id: 'a_click_1', name: 'Clicktastic', icon: '👆', desc: 'Make 1,000 cookies from clicking.', check: s => s.handmadeCookies >= 1000 },
+      { id: 'a_click_100k', name: 'Clickathlon', icon: '⚡', desc: 'Make 100,000 cookies from clicking.', check: s => s.handmadeCookies >= 100000 },
+      { id: 'a_cursor_1', name: 'Click', icon: '🖱️', desc: 'Have 1 Cursor.', check: s => s.buildings.cursor >= 1 },
+      { id: 'a_cursor_25', name: 'Double-Click', icon: '✌️', desc: 'Have 25 Cursors.', check: s => s.buildings.cursor >= 25 },
+      { id: 'a_grandma_1', name: 'Grandma’s Cookies', icon: '👵', desc: 'Have 1 Grandma.', check: s => s.buildings.grandma >= 1 },
+      { id: 'a_grandma_25', name: 'Sloppy Kisses', icon: '💋', desc: 'Have 25 Grandmas.', check: s => s.buildings.grandma >= 25 },
+      { id: 'a_farm_1', name: 'My First Farm', icon: '🌾', desc: 'Have 1 Farm.', check: s => s.buildings.farm >= 1 },
+      { id: 'a_mine_1', name: 'You Know the Drill', icon: '⛏️', desc: 'Have 1 Mine.', check: s => s.buildings.mine >= 1 },
+      { id: 'a_factory_1', name: 'Production Chain', icon: '🏭', desc: 'Have 1 Factory.', check: s => s.buildings.factory >= 1 },
+      { id: 'a_bank_1', name: 'Pretty Penny', icon: '🏦', desc: 'Have 1 Bank.', check: s => s.buildings.bank >= 1 },
+      { id: 'a_temple_1', name: 'Your Time to Shrine', icon: '🏛️', desc: 'Have 1 Temple.', check: s => s.buildings.temple >= 1 },
+      { id: 'a_wizard_1', name: 'Bewitched', icon: '🧙‍♂️', desc: 'Have 1 Wizard Tower.', check: s => s.buildings.wizard >= 1 },
+      { id: 'a_golden_1', name: 'Golden Cookie!', icon: '✨', desc: 'Click your first Golden Cookie.', check: s => s.goldenCookiesClicked >= 1 },
+      { id: 'a_golden_7', name: 'Lucky Seven', icon: '🍀', desc: 'Click 7 Golden Cookies.', check: s => s.goldenCookiesClicked >= 7 }
+    ];
+
+    /* ==========================================================================
+       4. GAME STATE & INITIALIZATION
+       ========================================================================== */
+    const SAVE_STORAGE_KEY = 'cookie_empire_save_v1';
+
+    function createDefaultState() {
+      const buildings = {};
+      BUILDINGS_DATA.forEach(b => { buildings[b.id] = 0; });
+      return {
+        bakeryName: "Grandma's Secret Bakery",
+        cookies: 0,
+        totalCookiesBaked: 0,
+        handmadeCookies: 0,
+        totalClicks: 0,
+        goldenCookiesClicked: 0,
+        playTimeSeconds: 0,
+        buildings,
+        purchasedUpgrades: [],
+        unlockedAchievements: [],
+        lastSavedAt: Date.now()
+      };
+    }
+
+    let state = createDefaultState();
+    let tradeMode = 'buy'; // 'buy' | 'sell'
+    let bulkAmount = 1;    // 1 | 10 | 100
+    let centerTab = 'bakery';
+    let activeBuffs = [];  // { id, name, icon, type: 'cps'|'click', mult, remaining, duration }
+    let computedCps = 0;
+    let computedCpc = 1;
+    let buildingCpsMap = {};
+
+    /* ==========================================================================
+       5. PRODUCTION & COST FORMULAS
+       ========================================================================== */
+    function getBuildingSingleCost(building, ownedCount) {
+      return Math.ceil(building.baseCost * Math.pow(1.15, ownedCount));
+    }
+
+    function getBulkBuyCost(building, ownedCount, qty) {
+      // Geometric series sum: base * 1.15^owned * (1.15^qty - 1) / (1.15 - 1)
+      let total = 0;
+      for (let i = 0; i < qty; i++) {
+        total += getBuildingSingleCost(building, ownedCount + i);
+      }
+      return total;
+    }
+
+    function getBulkSellRefund(building, ownedCount, qty) {
+      const actualSell = Math.min(ownedCount, qty);
+      let refund = 0;
+      for (let i = 1; i <= actualSell; i++) {
+        refund += Math.floor(getBuildingSingleCost(building, ownedCount - i) * 0.5);
+      }
+      return refund;
+    }
+
+    function countUnlockedAchievements() {
+      return state.unlockedAchievements.length;
+    }
+
+    function getMilkPercentage() {
+      return (countUnlockedAchievements() / ACHIEVEMENTS_DATA.length) * 100;
+    }
+
+    function recalculateRates() {
+      // 1. Building Multipliers from upgrades
+      const bMult = {};
+      BUILDINGS_DATA.forEach(b => { bMult[b.id] = 1; });
+
+      let clickMult = 1;
+      let clickCpsPct = 0;
+      let kittenBonusMult = 1;
+      const milkRatio = countUnlockedAchievements() / ACHIEVEMENTS_DATA.length; // 0 to 1
+
+      state.purchasedUpgrades.forEach(upgId => {
+        const upg = UPGRADES_DATA.find(u => u.id === upgId);
+        if (!upg) return;
+        if (upg.type === 'cursor_and_click') {
+          bMult.cursor *= upg.mult;
+          clickMult *= upg.mult;
+        } else if (upg.type === 'building' && bMult[upg.target] !== undefined) {
+          bMult[upg.target] *= upg.mult;
+        } else if (upg.type === 'click_cps_pct') {
+          clickCpsPct += upg.pct;
+        } else if (upg.type === 'kitten') {
+          kittenBonusMult *= (1 + milkRatio * upg.factor * 4);
+        }
+      });
+
+      // 2. Base CpS per building
+      let rawTotalCps = 0;
+      BUILDINGS_DATA.forEach(b => {
+        const owned = state.buildings[b.id] || 0;
+        const singleRate = b.baseCps * bMult[b.id] * kittenBonusMult;
+        const totalForType = owned * singleRate;
+        buildingCpsMap[b.id] = {
+          single: singleRate,
+          total: totalForType
+        };
+        rawTotalCps += totalForType;
+      });
+
+      // 3. Apply Active Buff Multipliers (Frenzy / Click Frenzy)
+      let buffCpsMult = 1;
+      let buffClickMult = 1;
+      activeBuffs.forEach(buff => {
+        if (buff.type === 'cps') buffCpsMult *= buff.mult;
+        if (buff.type === 'click') buffClickMult *= buff.mult;
+      });
+
+      computedCps = rawTotalCps * buffCpsMult;
+      const baseClick = (1 * clickMult) + (computedCps * clickCpsPct);
+      computedCpc = Math.max(1, baseClick * buffClickMult);
+    }
+
+    /* ==========================================================================
+       6. INTERACTIVE COOKIE CLICKING & VISUAL EFFECTS
+       ========================================================================== */
+    function handleBigCookieClick(event) {
+      ensureAudio();
+      playSound('click');
+
+      recalculateRates();
+      const gain = computedCpc;
+      state.cookies += gain;
+      state.totalCookiesBaked += gain;
+      state.handmadeCookies += gain;
+      state.totalClicks += 1;
+
+      // Bounce animation trigger
+      const btn = document.getElementById('big-cookie-btn');
+      btn.classList.remove('cookie-clicked');
+      void btn.offsetWidth;
+      btn.classList.add('cookie-clicked');
+      setTimeout(() => btn.classList.remove('cookie-clicked'), 90);
+
+      // Determine click coordinates for floating number
+      let x = window.innerWidth * 0.2;
+      let y = window.innerHeight * 0.45;
+      if (event && event.clientX && event.clientY) {
+        x = event.clientX + (Math.random() * 26 - 13);
+        y = event.clientY - 12;
+      } else {
+        const rect = btn.getBoundingClientRect();
+        x = rect.left + rect.width / 2 + (Math.random() * 30 - 15);
+        y = rect.top + rect.height / 2;
+      }
+
+      spawnFloatingNumber(x, y, '+' + formatNumber(gain, gain < 10 ? 1 : 0));
+      spawnFallingCookie(true);
+      updateTopDisplays();
+    }
+
+    function spawnFloatingNumber(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'floating-number text-lg sm:text-xl';
+      el.textContent = text;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    function spawnFallingCookie(fromClick = false) {
+      const layer = document.getElementById('falling-cookies-layer');
+      if (!layer) return;
+      if (layer.childElementCount > 28) return;
+
+      const el = document.createElement('div');
+      el.className = 'falling-cookie';
+      el.textContent = '🍪';
+      el.style.left = (Math.random() * 92 + 2) + '%';
+      el.style.fontSize = (fromClick ? (16 + Math.random() * 10) : (13 + Math.random() * 9)) + 'px';
+      const duration = 2.8 + Math.random() * 2.4;
+      el.style.animationDuration = duration + 's';
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), duration * 1000);
+    }
+
+    /* ==========================================================================
+       7. GOLDEN COOKIES & FRENZY BUFFS
+       ========================================================================== */
+    let goldenSpawnTimer = 35; // First golden cookie appears after ~35s
+
+    function spawnGoldenCookie() {
+      if (document.querySelector('.golden-cookie')) return;
+
+      const gc = document.createElement('button');
+      gc.className = 'golden-cookie fixed w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center focus:outline-none';
+      gc.style.left = (12 + Math.random() * 72) + 'vw';
+      gc.style.top = (15 + Math.random() * 68) + 'vh';
+      gc.title = 'Golden Cookie! Click quickly!';
+      gc.innerHTML = `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs>
+            <radialGradient id="goldCookieGrad" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#fef9c3"/>
+              <stop offset="45%" stop-color="#facc15"/>
+              <stop offset="85%" stop-color="#ca8a04"/>
+              <stop offset="100%" stop-color="#854d0e"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="44" fill="url(#goldCookieGrad)" stroke="#fef08a" stroke-width="3"/>
+          <circle cx="34" cy="36" r="5.5" fill="#92400e"/>
+          <circle cx="62" cy="32" r="5" fill="#92400e"/>
+          <circle cx="48" cy="54" r="6" fill="#92400e"/>
+          <circle cx="32" cy="66" r="4.5" fill="#92400e"/>
+          <circle cx="66" cy="64" r="5.5" fill="#92400e"/>
+        </svg>
+      `;
+
+      let clicked = false;
+      gc.onclick = (e) => {
+        if (clicked) return;
+        clicked = true;
+        playSound('golden');
+        state.goldenCookiesClicked += 1;
+
+        const roll = Math.random();
+        let message = '';
+        if (roll < 0.42) {
+          // Lucky! Instant cookies
+          const bonus = Math.max(13, Math.floor(computedCps * 90 + state.cookies * 0.15));
+          state.cookies += bonus;
+          state.totalCookiesBaked += bonus;
+          message = `🍀 Lucky! +${formatNumber(bonus, 0)} cookies!`;
+        } else if (roll < 0.78) {
+          // Frenzy! 7x CpS for 30s
+          addOrRefreshBuff({
+            id: 'buff_frenzy',
+            name: 'Frenzy (7x CpS)',
+            icon: '🔥',
+            type: 'cps',
+            mult: 7,
+            duration: 30,
+            remaining: 30
+          });
+          message = '🔥 Frenzy! Cookie production x7 for 30 seconds!';
+        } else {
+          // Click Frenzy! 777x Click power for 15s
+          addOrRefreshBuff({
+            id: 'buff_click_frenzy',
+            name: 'Click Frenzy (777x Clicks)',
+            icon: '⚡',
+            type: 'click',
+            mult: 777,
+            duration: 15,
+            remaining: 15
+          });
+          message = '⚡ Click Frenzy! Clicking power x777 for 15 seconds!';
+        }
+
+        spawnFloatingNumber(e.clientX, e.clientY, '✨ GOLDEN!');
+        showToast(message, 'golden');
+        recalculateRates();
+        renderActiveBuffs();
+        gc.remove();
+      };
+
+      document.body.appendChild(gc);
+
+      // Disappear after 13 seconds if not clicked
+      setTimeout(() => {
+        if (gc.parentNode) {
+          gc.style.opacity = '0';
+          setTimeout(() => gc.remove(), 400);
+        }
+      }, 13000);
+    }
+
+    function addOrRefreshBuff(newBuff) {
+      const existing = activeBuffs.find(b => b.id === newBuff.id);
+      if (existing) {
+        existing.remaining = newBuff.duration;
+        existing.duration = newBuff.duration;
+      } else {
+        activeBuffs.push(newBuff);
+      }
+    }
+
+    function renderActiveBuffs() {
+      const container = document.getElementById('active-buffs-bar');
+      if (!container) return;
+      if (activeBuffs.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = activeBuffs.map(b => `
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400 text-amber-200 text-xs font-bold shadow animate-pulse">
+          <span>${b.icon}</span>
+          <span>${b.name}</span>
+          <span class="bg-black/50 px-1.5 py-0.2 rounded text-amber-300">${Math.ceil(b.remaining)}s</span>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       8. STORE LOGIC: BUY/SELL BUILDINGS & UPGRADES
+       ========================================================================== */
+    function setTradeMode(mode) {
+      tradeMode = mode;
+      const buyBtn = document.getElementById('mode-buy-btn');
+      const sellBtn = document.getElementById('mode-sell-btn');
+      if (mode === 'buy') {
+        buyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-emerald-600 text-white';
+        sellBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-amber-200/70 hover:text-white';
+      } else {
+        sellBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-rose-600 text-white';
+        buyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-amber-200/70 hover:text-white';
+      }
+      renderBuildingsList();
+    }
+
+    function setBulkAmount(qty) {
+      bulkAmount = qty;
+      [1, 10, 100].forEach(n => {
+        const btn = document.getElementById(`bulk-${n}-btn`);
+        if (n === qty) {
+          btn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-amber-500 text-stone-950';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-black/40 text-amber-200 hover:bg-black/60';
+        }
+      });
+      renderBuildingsList();
+    }
+
+    function handleBuildingTrade(buildingId) {
+      const building = BUILDINGS_DATA.find(b => b.id === buildingId);
+      if (!building) return;
+      const owned = state.buildings[buildingId] || 0;
+
+      if (tradeMode === 'buy') {
+        const cost = getBulkBuyCost(building, owned, bulkAmount);
+        if (state.cookies < cost) return;
+        state.cookies -= cost;
+        state.buildings[buildingId] = owned + bulkAmount;
+        playSound('buy');
+      } else {
+        if (owned <= 0) return;
+        const sellQty = Math.min(owned, bulkAmount);
+        const refund = getBulkSellRefund(building, owned, sellQty);
+        state.cookies += refund;
+        state.buildings[buildingId] = owned - sellQty;
+        playSound('buy');
+      }
+
+      recalculateRates();
+      checkAchievements();
+      renderStore();
+      renderVisualBakery();
+      renderOrbitingCursors();
+      updateTopDisplays();
+      hideTooltip();
+    }
+
+    function buyUpgrade(upgradeId) {
+      if (state.purchasedUpgrades.includes(upgradeId)) return;
+      const upg = UPGRADES_DATA.find(u => u.id === upgradeId);
+      if (!upg || state.cookies < upg.cost) return;
+
+      state.cookies -= upg.cost;
+      state.purchasedUpgrades.push(upgradeId);
+      playSound('upgrade');
+      showToast(`⬆️ Upgraded: ${upg.name}!`, 'upgrade');
+
+      recalculateRates();
+      checkAchievements();
+      renderStore();
+      updateTopDisplays();
+      hideTooltip();
+    }
+
+    function renderStore() {
+      renderUpgradesShelf();
+      renderBuildingsList();
+    }
+
+    function renderUpgradesShelf() {
+      const shelf = document.getElementById('upgrades-shelf');
+      const badge = document.getElementById('store-available-upgrades-badge');
+      if (!shelf) return;
+
+      const available = UPGRADES_DATA
+        .filter(u => !state.purchasedUpgrades.includes(u.id) && u.req(state))
+        .sort((a, b) => a.cost - b.cost);
+
+      badge.textContent = `Upgrades: ${state.purchasedUpgrades.length}/${UPGRADES_DATA.length}`;
+
+      if (available.length === 0) {
+        shelf.innerHTML = `<div class="w-full text-center text-xs text-amber-200/40 py-3">Bake more cookies & buy buildings to unlock upgrades...</div>`;
+        return;
+      }
+
+      shelf.innerHTML = available.map(u => {
+        const canAfford = state.cookies >= u.cost;
+        return `
+          <button
+            onclick="buyUpgrade('${u.id}')"
+            onmouseenter="showUpgradeTooltip(event, '${u.id}')"
+            onmousemove="moveTooltip(event)"
+            onmouseleave="hideTooltip()"
+            class="w-11 h-11 rounded-lg border-2 flex items-center justify-center text-xl transition cursor-pointer relative ${
+              canAfford
+                ? 'bg-gradient-to-br from-amber-500/30 to-amber-900/50 border-amber-400 hover:scale-105 shadow-md'
+                : 'bg-black/55 border-stone-700/70 opacity-55 hover:opacity-80'
+            }"
+          >
+            <span>${u.icon}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderBuildingsList() {
+      const list = document.getElementById('buildings-list');
+      if (!list) return;
+
+      list.innerHTML = BUILDINGS_DATA.map((b, idx) => {
+        const owned = state.buildings[b.id] || 0;
+        // Reveal buildings progressively so late-game items stay mysterious until close
+        const prevOwned = idx === 0 ? 1 : (state.buildings[BUILDINGS_DATA[idx - 1].id] || 0);
+        const isUnlocked = idx <= 2 || prevOwned > 0 || state.totalCookiesBaked >= b.baseCost * 0.35 || owned > 0;
+
+        if (!isUnlocked) {
+          return `
+            <div class="w-full rounded-xl bg-black/35 border border-white/5 p-2.5 flex items-center justify-between opacity-50">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-lg bg-black/50 flex items-center justify-center text-xl text-stone-500">❓</div>
+                <div>
+                  <div class="font-display font-bold text-sm text-stone-400">???</div>
+                  <div class="text-xs text-stone-500">Cost: ${formatNumber(b.baseCost, 0)}</div>
+                </div>
+              </div>
+              <span class="font-display text-xl font-bold text-stone-600 pr-2">0</span>
+            </div>
+          `;
+        }
+
+        const price = tradeMode === 'buy'
+          ? getBulkBuyCost(b, owned, bulkAmount)
+          : getBulkSellRefund(b, owned, bulkAmount);
+
+        const canAct = tradeMode === 'buy' ? state.cookies >= price : owned > 0;
+        const priceColor = tradeMode === 'buy'
+          ? (canAct ? 'text-emerald-400' : 'text-rose-400')
+          : (canAct ? 'text-amber-300' : 'text-stone-500');
+
+        return `
+          <button
+            onclick="handleBuildingTrade('${b.id}')"
+            onmouseenter="showBuildingTooltip(event, '${b.id}')"
+            onmousemove="moveTooltip(event)"
+            onmouseleave="hideTooltip()"
+            class="w-full rounded-xl border p-2.5 flex items-center justify-between transition text-left cursor-pointer ${
+              canAct
+                ? 'bg-gradient-to-r from-[#2e1f13] to-[#24180e] hover:from-[#3b2819] hover:to-[#2e1f13] border-amber-700/50 shadow'
+                : 'bg-[#1a110a] border-white/5 opacity-65'
+            }"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-lg bg-black/40 border border-amber-500/20 flex items-center justify-center text-2xl shrink-0">
+                ${b.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm sm:text-base text-amber-100 truncate">
+                  ${b.name}
+                </div>
+                <div class="text-xs font-semibold ${priceColor} flex items-center gap-1">
+                  <span>🍪 ${formatNumber(price, 0)}</span>
+                  ${bulkAmount > 1 ? `<span class="text-[10px] opacity-75">(x${bulkAmount})</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="font-display text-2xl font-bold text-amber-200/45 pl-2 shrink-0">
+              ${owned}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* ==========================================================================
+       9. CENTER PANEL: VISUAL BAKERY, ORBITING CURSORS, STATS & ACHIEVEMENTS
+       ========================================================================== */
+    function renderVisualBakery() {
+      const container = document.getElementById('visual-buildings-container');
+      const emptyBanner = document.getElementById('empty-bakery-banner');
+      if (!container) return;
+
+      // Filter buildings excluding cursor (cursors orbit the big cookie!)
+      const visibleBuildings = BUILDINGS_DATA.filter(b => b.id !== 'cursor' && (state.buildings[b.id] || 0) > 0);
+
+      if (visibleBuildings.length === 0 && (state.buildings.cursor || 0) === 0) {
+        emptyBanner.classList.remove('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      emptyBanner.classList.add('hidden');
+
+      container.innerHTML = visibleBuildings.map(b => {
+        const owned = state.buildings[b.id];
+        const info = buildingCpsMap[b.id] || { total: 0 };
+        const maxSprites = Math.min(owned, 28);
+        let spritesHtml = '';
+        for (let i = 0; i < maxSprites; i++) {
+          const delay = (i * 0.17) % 2;
+          spritesHtml += `<span class="inline-block text-xl sm:text-2xl ${b.animClass}" style="animation-delay: ${delay}s">${b.icon}</span>`;
+        }
+        if (owned > maxSprites) {
+          spritesHtml += `<span class="text-xs font-bold text-amber-300/80 ml-1">+${owned - maxSprites} more</span>`;
+        }
+
+        return `
+          <div class="rounded-xl bg-gradient-to-r from-[#281b11] via-[#21160d] to-[#281b11] border border-amber-700/35 p-3 shadow-inner">
+            <div class="flex items-center justify-between text-xs mb-2 pb-1 border-b border-white/10">
+              <span class="font-display font-bold text-amber-200">${b.name}s (${owned})</span>
+              <span class="text-emerald-400 font-semibold">+${formatNumber(info.total, 1)} CpS</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 min-h-[32px]">
+              ${spritesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOrbitingCursors() {
+      const ring = document.getElementById('orbiting-cursors-ring');
+      if (!ring) return;
+      const count = Math.min(state.buildings.cursor || 0, 36);
+      if (count === 0) {
+        ring.innerHTML = '';
+        return;
+      }
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        const angleDeg = (360 / count) * i;
+        html += `
+          <div class="absolute inset-0 flex items-start justify-center" style="transform: rotate(${angleDeg}deg);">
+            <span class="text-base sm:text-lg -mt-1 drop-shadow" style="transform: rotate(180deg);">👆</span>
+          </div>
+        `;
+      }
+      ring.innerHTML = html;
+    }
+
+    function checkAchievements() {
+      let newlyUnlocked = false;
+      ACHIEVEMENTS_DATA.forEach(ach => {
+        if (!state.unlockedAchievements.includes(ach.id) && ach.check(state)) {
+          state.unlockedAchievements.push(ach.id);
+          newlyUnlocked = true;
+          playSound('achievement');
+          showToast(`🏆 Achievement Unlocked: ${ach.name}!`, 'achievement');
+        }
+      });
+
+      if (newlyUnlocked) {
+        recalculateRates();
+        renderAchievementsGrid();
+        updateMilkDisplay();
+      }
+    }
+
+    function renderAchievementsGrid() {
+      const grid = document.getElementById('achievements-grid');
+      const badge = document.getElementById('ach-badge-count');
+      const pill = document.getElementById('ach-progress-pill');
+      const unlockedCount = countUnlockedAchievements();
+      const totalCount = ACHIEVEMENTS_DATA.length;
+      const pct = Math.round((unlockedCount / totalCount) * 100);
+
+      if (badge) badge.textContent = `${unlockedCount}/${totalCount}`;
+      if (pill) pill.textContent = `${unlockedCount} / ${totalCount} Unlocked (${pct}%)`;
+      if (!grid) return;
+
+      grid.innerHTML = ACHIEVEMENTS_DATA.map(ach => {
+        const isUnlocked = state.unlockedAchievements.includes(ach.id);
+        return `
+          <div
+            onmouseenter="showAchievementTooltip(event, '${ach.id}')"
+            onmousemove="moveTooltip(event)"
+            onmouseleave="hideTooltip()"
+            class="aspect-square rounded-xl border-2 flex items-center justify-center text-2xl transition ${
+              isUnlocked
+                ? 'bg-gradient-to-br from-amber-500/30 to-amber-900/40 border-amber-400 shadow'
+                : 'bg-black/45 border-white/10 text-stone-600'
+            }"
+          >
+            <span>${isUnlocked ? ach.icon : '🔒'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateMilkDisplay() {
+      const pct = Math.round(getMilkPercentage());
+      const label = document.getElementById('milk-tier-label');
+      const bar = document.getElementById('milk-fill-bar');
+      let milkName = 'Plain Milk';
+      let gradient = 'linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%)';
+      if (pct >= 75) {
+        milkName = 'Caramel Milk';
+        gradient = 'linear-gradient(180deg, #fde68a 0%, #d97706 100%)';
+      } else if (pct >= 45) {
+        milkName = 'Raspberry Milk';
+        gradient = 'linear-gradient(180deg, #fbcfe8 0%, #f472b6 100%)';
+      } else if (pct >= 20) {
+        milkName = 'Chocolate Milk';
+        gradient = 'linear-gradient(180deg, #d6a87c 0%, #78350f 100%)';
+      }
+
+      if (label) label.textContent = `🥛 ${milkName} (${pct}% milk)`;
+      if (bar) {
+        bar.style.height = Math.min(82, 26 + pct * 0.55) + '%';
+        bar.style.background = gradient;
+      }
+    }
+
+    function setCenterTab(tab) {
+      centerTab = tab;
+      ['bakery', 'stats', 'achievements'].forEach(t => {
+        const view = document.getElementById(`center-view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          btn.classList.remove('bg-[#332316]', 'text-amber-200', 'hover:bg-[#432f1e]');
+          btn.classList.add('bg-amber-500', 'text-stone-950', 'shadow');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.add('bg-[#332316]', 'text-amber-200', 'hover:bg-[#432f1e]');
+          btn.classList.remove('bg-amber-500', 'text-stone-950', 'shadow');
+        }
+      });
+      if (tab === 'stats') updateStatsPanel();
+    }
+
+    function updateStatsPanel() {
+      const totalBuildings = Object.values(state.buildings).reduce((a, b) => a + b, 0);
+      document.getElementById('stat-bank').textContent = formatNumber(state.cookies, 0) + ' cookies';
+      document.getElementById('stat-total-baked').textContent = formatNumber(state.totalCookiesBaked, 0) + ' cookies';
+      document.getElementById('stat-cps').textContent = formatNumber(computedCps, 1) + ' / sec';
+      document.getElementById('stat-cpc').textContent = formatNumber(computedCpc, 1) + ' / click';
+      document.getElementById('stat-handmade').textContent = formatNumber(state.handmadeCookies, 0) + ' cookies';
+      document.getElementById('stat-clicks').textContent = state.totalClicks.toLocaleString('en-US');
+      document.getElementById('stat-buildings').textContent = totalBuildings.toLocaleString('en-US');
+      document.getElementById('stat-upgrades').textContent = `${state.purchasedUpgrades.length} / ${UPGRADES_DATA.length}`;
+      document.getElementById('stat-golden').textContent = state.goldenCookiesClicked.toLocaleString('en-US');
+      document.getElementById('stat-time').textContent = formatTime(state.playTimeSeconds);
+    }
+
+    /* ==========================================================================
+       10. DYNAMIC NEWS TICKER
+       ========================================================================== */
+    function getDynamicNewsHeadlines() {
+      const headlines = [
+        '"You feel like making cookies. But nobody wants to eat your cookies."',
+        '"Your first batch goes to the neighborhood raccoons. They give it 4 out of 5 paws."',
+        '"News: Local bakery suspected of using dark matter in chocolate chip batter."'
+      ];
+      if (state.totalCookiesBaked >= 50) {
+        headlines.push('"Your cookies are now popular with your family and three very polite pigeons."');
+      }
+      if (state.buildings.grandma >= 1) {
+        headlines.push('"News: Grandmas across the tri-state area unite to double global cookie output!"');
+      }
+      if (state.buildings.farm >= 1) {
+        headlines.push('"Agricultural breakthrough: Scientists successfully splice cocoa genes into wheat."');
+      }
+      if (state.buildings.mine >= 1) {
+        headlines.push('"Miners strike rich vein of pure fudge 400 meters below the bakery basement!"');
+      }
+      if (state.buildings.factory >= 1) {
+        headlines.push('"Smog over the city smells suspiciously like toasted brown sugar and vanilla."');
+      }
+      if (state.buildings.bank >= 1) {
+        headlines.push('"Wall Street analysts replace gold bullion reserves with double-stuffed wafers."');
+      }
+      if (state.buildings.wizard >= 1) {
+        headlines.push('"Wizard Council warns against over-casting Summon Snickerdoodle indoors."');
+      }
+      if (state.totalCookiesBaked >= 1000000) {
+        headlines.push('"World leaders gather to discuss the rapidly expanding Cookie Empire."');
+      }
+      return headlines;
+    }
+
+    let newsIndex = 0;
+    function rotateNewsTicker() {
+      const el = document.getElementById('news-ticker-text');
+      if (!el) return;
+      const list = getDynamicNewsHeadlines();
+      newsIndex = (newsIndex + 1) % list.length;
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.textContent = list[newsIndex];
+        el.style.opacity = '1';
+      }, 280);
+    }
+
+    /* ==========================================================================
+       11. RICH HOVER TOOLTIPS & TOAST NOTIFICATIONS
+       ========================================================================== */
+    const tooltipEl = document.getElementById('game-tooltip');
+
+    function showUpgradeTooltip(e, upgId) {
+      const u = UPGRADES_DATA.find(item => item.id === upgId);
+      if (!u) return;
+      const canAfford = state.cookies >= u.cost;
+      document.getElementById('tt-icon').textContent = u.icon;
+      document.getElementById('tt-title').textContent = u.name;
+      document.getElementById('tt-tag').textContent = 'Upgrade';
+      const costEl = document.getElementById('tt-cost');
+      costEl.textContent = '🍪 ' + formatNumber(u.cost, 0);
+      costEl.className = `font-display font-bold text-xs shrink-0 ${canAfford ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('tt-desc').textContent = u.desc;
+      document.getElementById('tt-quote').textContent = `"${u.quote}"`;
+      tooltipEl.classList.remove('hidden');
+      moveTooltip(e);
+    }
+
+    function showBuildingTooltip(e, buildingId) {
+      const b = BUILDINGS_DATA.find(item => item.id === buildingId);
+      if (!b) return;
+      const owned = state.buildings[b.id] || 0;
+      const info = buildingCpsMap[b.id] || { single: b.baseCps, total: 0 };
+      const pctOfTotal = computedCps > 0 ? ((info.total / computedCps) * 100).toFixed(1) : '0.0';
+      const price = tradeMode === 'buy'
+        ? getBulkBuyCost(b, owned, bulkAmount)
+        : getBulkSellRefund(b, owned, bulkAmount);
+
+      document.getElementById('tt-icon').textContent = b.icon;
+      document.getElementById('tt-title').textContent = `${b.name} (${owned} owned)`;
+      document.getElementById('tt-tag').textContent = tradeMode === 'buy' ? `Buy ${bulkAmount}` : `Sell ${bulkAmount}`;
+      const costEl = document.getElementById('tt-cost');
+      costEl.textContent = '🍪 ' + formatNumber(price, 0);
+      costEl.className = 'font-display font-bold text-xs shrink-0 text-amber-300';
+
+      document.getElementById('tt-desc').innerHTML = `
+        ${b.desc}<br/>
+        <span class="text-emerald-300 font-semibold block mt-1">• Each ${b.name} produces ${formatNumber(info.single, 1)} CpS</span>
+        <span class="text-amber-200/80 block">• Total: ${formatNumber(info.total, 1)} CpS (${pctOfTotal}% of total)</span>
+      `;
+      document.getElementById('tt-quote').textContent = `"${b.quote}"`;
+      tooltipEl.classList.remove('hidden');
+      moveTooltip(e);
+    }
+
+    function showAchievementTooltip(e, achId) {
+      const a = ACHIEVEMENTS_DATA.find(item => item.id === achId);
+      if (!a) return;
+      const unlocked = state.unlockedAchievements.includes(a.id);
+      document.getElementById('tt-icon').textContent = unlocked ? a.icon : '🔒';
+      document.getElementById('tt-title').textContent = unlocked ? a.name : 'Locked Achievement';
+      document.getElementById('tt-tag').textContent = unlocked ? 'Unlocked' : 'Locked';
+      const costEl = document.getElementById('tt-cost');
+      costEl.textContent = unlocked ? '✓' : '';
+      costEl.className = 'font-display font-bold text-xs shrink-0 text-emerald-400';
+      document.getElementById('tt-desc').textContent = unlocked ? a.desc : 'Keep baking to discover this secret achievement!';
+      document.getElementById('tt-quote').textContent = unlocked ? 'Part of your permanent bakery legacy.' : '???';
+      tooltipEl.classList.remove('hidden');
+      moveTooltip(e);
+    }
+
+    function moveTooltip(e) {
+      if (!e || tooltipEl.classList.contains('hidden')) return;
+      const pad = 14;
+      const rect = tooltipEl.getBoundingClientRect();
+      let left = e.clientX - rect.width - pad;
+      if (left < 10) left = e.clientX + pad;
+      let top = e.clientY - rect.height / 2;
+      if (top < 10) top = 10;
+      if (top + rect.height > window.innerHeight - 10) {
+        top = window.innerHeight - rect.height - 10;
+      }
+      tooltipEl.style.left = left + 'px';
+      tooltipEl.style.top = top + 'px';
+    }
+
+    function hideTooltip() {
+      tooltipEl.classList.add('hidden');
+    }
+
+    function showToast(message, variant = 'default') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      let borderClass = 'border-amber-400/70 bg-[#23170e]/95 text-amber-100';
+      if (variant === 'golden') borderClass = 'border-yellow-300 bg-amber-950/95 text-yellow-200';
+      if (variant === 'achievement') borderClass = 'border-emerald-400 bg-[#14261c]/95 text-emerald-200';
+
+      toast.className = `toast-enter px-4 py-2.5 rounded-xl border-2 shadow-2xl text-xs sm:text-sm font-semibold backdrop-blur-md ${borderClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.35s ease';
+        setTimeout(() => toast.remove(), 350);
+      }, 3400);
+    }
+
+    /* ==========================================================================
+       12. SAVE, LOAD, EXPORT, IMPORT & RENAME MODALS
+       ========================================================================== */
+    function saveGame(manual = false) {
+      try {
+        state.lastSavedAt = Date.now();
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+        const indicator = document.getElementById('autosave-indicator');
+        if (indicator) {
+          indicator.textContent = manual ? 'Saved!' : 'Auto-saved';
+          setTimeout(() => { indicator.textContent = 'Ready'; }, 2000);
+        }
+        if (manual) showToast('💾 Game saved to browser storage!');
+      } catch (e) {
+        showToast('⚠️ Could not save to local storage.');
+      }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        state = {
+          ...def,
+          ...parsed,
+          buildings: { ...def.buildings, ...(parsed.buildings || {}) }
+        };
+
+        // Calculate modest offline progress (up to 4 hours at 50% efficiency)
+        if (state.lastSavedAt) {
+          const elapsedSec = Math.min(4 * 3600, Math.max(0, (Date.now() - state.lastSavedAt) / 1000));
+          recalculateRates();
+          if (elapsedSec > 10 && computedCps > 0) {
+            const offlineGain = Math.floor(computedCps * elapsedSec * 0.5);
+            if (offlineGain > 0) {
+              state.cookies += offlineGain;
+              state.totalCookiesBaked += offlineGain;
+              setTimeout(() => {
+                showToast(`🌙 Welcome back! Your bakery baked ${formatNumber(offlineGain, 0)} cookies while you were away.`);
+              }, 600);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Save load fallback:', e);
+      }
+    }
+
+    function openOptionsModal() {
+      document.getElementById('options-modal').classList.remove('hidden');
+      document.getElementById('options-modal').classList.add('flex');
+      resetWipeConfirmButton();
+    }
+
+    function closeOptionsModal() {
+      document.getElementById('options-modal').classList.add('hidden');
+      document.getElementById('options-modal').classList.remove('flex');
+    }
+
+    function exportSaveCode() {
+      const json = JSON.stringify(state);
+      const encoded = btoa(unescape(encodeURIComponent(json)));
+      const textarea = document.getElementById('save-code-textarea');
+      textarea.value = encoded;
+      showToast('📤 Save code generated! Copy it somewhere safe.');
+    }
+
+    function copySaveCode() {
+      const textarea = document.getElementById('save-code-textarea');
+      if (!textarea.value.trim()) exportSaveCode();
+      textarea.select();
+      document.execCommand('copy');
+      showToast('📋 Save code copied to clipboard!');
+    }
+
+    function importSaveCode() {
+      const textarea = document.getElementById('save-code-textarea');
+      const code = textarea.value.trim();
+      if (!code) {
+        showToast('⚠️ Paste a valid save code first.');
+        return;
+      }
+      try {
+        const json = decodeURIComponent(escape(atob(code)));
+        const parsed = JSON.parse(json);
+        if (typeof parsed.cookies !== 'number' || !parsed.buildings) {
+          throw new Error('Invalid structure');
+        }
+        const def = createDefaultState();
+        state = {
+          ...def,
+          ...parsed,
+          buildings: { ...def.buildings, ...parsed.buildings }
+        };
+        recalculateRates();
+        checkAchievements();
+        fullUIRefresh();
+        saveGame(false);
+        closeOptionsModal();
+        showToast('📥 Save imported successfully!');
+      } catch (e) {
+        showToast('❌ Invalid save code format.');
+      }
+    }
+
+    function requestWipeConfirm() {
+      const group = document.getElementById('wipe-confirm-group');
+      group.innerHTML = `
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs text-red-300 font-semibold">Are you sure?</span>
+          <button onclick="executeWipeSave()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer">Yes, Reset</button>
+          <button onclick="resetWipeConfirmButton()" class="px-2.5 py-1 rounded-lg bg-stone-700 text-stone-200 text-xs font-semibold cursor-pointer">Cancel</button>
+        </div>
+      `;
+    }
+
+    function resetWipeConfirmButton() {
+      const group = document.getElementById('wipe-confirm-group');
+      if (group) {
+        group.innerHTML = `
+          <button onclick="requestWipeConfirm()" class="px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-700 border border-red-500/40 text-red-200 text-xs font-semibold transition cursor-pointer">
+            🗑️ Wipe Save
+          </button>
+        `;
+      }
+    }
+
+    function executeWipeSave() {
+      localStorage.removeItem(SAVE_STORAGE_KEY);
+      state = createDefaultState();
+      activeBuffs = [];
+      recalculateRates();
+      fullUIRefresh();
+      closeOptionsModal();
+      showToast('🗑️ Save wiped. Starting a fresh bakery!');
+    }
+
+    function promptBakeryName() {
+      const modal = document.getElementById('rename-modal');
+      const input = document.getElementById('bakery-name-input');
+      input.value = state.bakeryName;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.focus();
+    }
+
+    function closeRenameModal() {
+      const modal = document.getElementById('rename-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmBakeryName() {
+      const input = document.getElementById('bakery-name-input');
+      const cleaned = input.value.trim();
+      if (cleaned) {
+        state.bakeryName = cleaned;
+        document.getElementById('bakery-name-display').textContent = state.bakeryName;
+        saveGame(false);
+      }
+      closeRenameModal();
+    }
+
+    /* ==========================================================================
+       13. MAIN GAME LOOP & UI SYNCHRONIZATION
+       ========================================================================== */
+    function updateTopDisplays() {
+      const countEl = document.getElementById('cookie-count-display');
+      const cpsEl = document.getElementById('cps-display');
+      const cpcEl = document.getElementById('cpc-label');
+
+      const formattedCount = formatNumber(Math.floor(state.cookies), 0);
+      countEl.textContent = `${formattedCount} ${Math.floor(state.cookies) === 1 ? 'cookie' : 'cookies'}`;
+      cpsEl.textContent = `per second: ${formatNumber(computedCps, 1)}`;
+      cpcEl.textContent = `+${formatNumber(computedCpc, computedCpc < 10 ? 1 : 0)} / click`;
+      document.title = `${formattedCount} cookies — Cookie Empire`;
+    }
+
+    function fullUIRefresh() {
+      document.getElementById('bakery-name-display').textContent = state.bakeryName;
+      recalculateRates();
+      updateTopDisplays();
+      renderStore();
+      renderVisualBakery();
+      renderOrbitingCursors();
+      renderAchievementsGrid();
+      updateMilkDisplay();
+      renderActiveBuffs();
+    }
+
+    let lastFrameTime = performance.now();
+    let storeRefreshAccumulator = 0;
+    let ambientCookieAccumulator = 0;
+
+    function gameLoop(now) {
+      const dt = Math.min(0.25, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      // 1. Tick active buffs
+      if (activeBuffs.length > 0) {
+        let buffExpired = false;
+        activeBuffs.forEach(b => {
+          b.remaining -= dt;
+          if (b.remaining <= 0) buffExpired = true;
+        });
+        if (buffExpired) {
+          activeBuffs = activeBuffs.filter(b => b.remaining > 0);
+        }
+        recalculateRates();
+        renderActiveBuffs();
+      }
+
+      // 2. Passive CpS production
+      if (computedCps > 0) {
+        const gained = computedCps * dt;
+        state.cookies += gained;
+        state.totalCookiesBaked += gained;
+      }
+
+      // 3. Playtime tracking
+      state.playTimeSeconds += dt;
+
+      // 4. Golden Cookie spawn countdown
+      goldenSpawnTimer -= dt;
+      if (goldenSpawnTimer <= 0) {
+        spawnGoldenCookie();
+        goldenSpawnTimer = 65 + Math.random() * 55; // Every 65–120s
+      }
+
+      // 5. Ambient falling cookies when CpS > 0
+      if (computedCps > 0) {
+        ambientCookieAccumulator += dt * Math.min(5, Math.log10(computedCps + 1) * 1.4);
+        if (ambientCookieAccumulator >= 1) {
+          ambientCookieAccumulator = 0;
+          spawnFallingCookie(false);
+        }
+      }
+
+      // 6. Update counters smoothly
+      updateTopDisplays();
+
+      // 7. Periodically refresh store affordability & achievements (every 0.35s)
+      storeRefreshAccumulator += dt;
+      if (storeRefreshAccumulator >= 0.35) {
+        storeRefreshAccumulator = 0;
+        renderStore();
+        checkAchievements();
+        if (centerTab === 'stats') updateStatsPanel();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* ==========================================================================
+       14. STARTUP BINDINGS
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadGame();
+      fullUIRefresh();
+
+      const cookieBtn = document.getElementById('big-cookie-btn');
+      cookieBtn.addEventListener('click', handleBigCookieClick);
+
+      // Keyboard Spacebar / Enter shortcut when not typing in an input
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          handleBigCookieClick(null);
+        }
+      });
+
+      // News ticker rotation every 9 seconds
+      setInterval(rotateNewsTicker, 9000);
+
+      // Auto-save every 15 seconds
+      setInterval(() => saveGame(false), 15000);
+
+      // Start main simulation loop
+      lastFrameTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
